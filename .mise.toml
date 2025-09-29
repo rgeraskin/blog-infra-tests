@@ -1,0 +1,27 @@
+[tools]
+python = "3.13.0"
+kubectl = "1.31.0"
+
+[vars]
+k8s_contexts = """
+test-aws
+"""
+
+[tasks.test]
+description = "Run all infrastructure tests"
+run = "python -m unittest discover -v"
+
+[tasks."test:cluster-autoscaler"]
+description = "Run tests for cluster-autoscaler"
+run = """
+python -m unittest -v cluster_autoscaler.test.ClusterAutoscaler
+"""
+
+[tasks."test:cluster-autoscaler:all"]
+description = "Run tests for cluster-autoscaler for all k8s contexts"
+run = """
+{% for context in vars.k8s_contexts | split(pat="\n") %}
+echo "Running tests for context: {{context}}"
+KUBECTL_CONTEXT="{{context}}" mise run test:cluster-autoscaler
+{% endfor %}
+"""

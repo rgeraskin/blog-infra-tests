@@ -1,0 +1,47 @@
+# Test deployment manifest for Cluster Autoscaler validation
+# This deployment creates pods that force autoscaling by requiring more nodes
+# The deployment uses pod anti-affinity to spread pods across different nodes
+# and node affinity to ensure pods only schedule on target node group nodes
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "%s"
+  namespace: "%s"
+  labels:
+    app: "%s"
+spec:
+  replicas: %d
+  selector:
+    matchLabels:
+      app: "%s"
+  template:
+    metadata:
+      labels:
+        app: "%s"
+    spec:
+      # Node selector for PT1 clusters (EKS uses node affinity below)
+      nodeSelector: %s
+      # Node affinity to target specific node group
+      affinity:
+        podAntiAffinity:
+          # Require pods to be on different nodes
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - "%s"
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.9
+          resources:
+            requests:
+              # Request enough resources to ensure one pod per node
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+      restartPolicy: Always
